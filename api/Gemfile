@@ -84,6 +84,13 @@ gem 'counter_culture'
 
 gem 'graphql'
 
+# graphql 2.5.x は不正な値のエラーメッセージを組み立てるときに
+# JSON.generate(value, quirks_mode: true) を呼ぶ。json 3.x は未知のオプションを
+# ArgumentError にするため、型の合わない変数を渡されると GraphQL のエラーを返さず
+# 500 になる。graphql 2.6 以降で quirks_mode の指定が外れているので、
+# graphql を上げるまでは json を 2.x に固定する。
+gem 'json', '< 3'
+
 gem 'rack-cors'
 
 gem 'ruby-openai'

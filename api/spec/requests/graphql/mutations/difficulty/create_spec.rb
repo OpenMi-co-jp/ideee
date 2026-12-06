@@ -18,6 +18,7 @@ RSpec.describe Mutations::Difficulty::Create do
             createdAt
           }
           success
+          errors
         }
       }
     GQL
@@ -70,6 +71,21 @@ RSpec.describe Mutations::Difficulty::Create do
         res = response.parsed_body
 
         expect(res['errors'][0]['message']).to include('Variable $input of type CreateDifficultyInput!')
+      end
+    end
+
+    context 'levelがenumに無い文字列の時' do
+      let(:idea_id) { create(:idea).id }
+      let(:level) { 'とてもむずかしい' }
+
+      it '500にならず、失敗として返る' do
+        expect { graphql_post }.not_to change(::Difficulty, :count)
+
+        expect(response).to have_http_status(:ok)
+        payload = response.parsed_body['data']['createDifficulty']
+        expect(payload['success']).to be false
+        expect(payload['difficulty']).to be_nil
+        expect(payload['errors']).to include(a_string_including('難易度レベルは'))
       end
     end
   end

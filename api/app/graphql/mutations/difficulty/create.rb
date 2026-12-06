@@ -14,15 +14,19 @@ module Mutations
       idea = ::Idea.published.find_by(id: args[:idea_id])
       return { success: false, errors: ['アイデアが見つかりません'] } if idea.nil?
 
+      # enum に無い値を代入すると ArgumentError になり 500 を返してしまうため、先に弾く
+      unless ::Difficulty.levels.key?(args[:level])
+        return { success: false, errors: ["難易度レベルは #{::Difficulty.levels.keys.join('、')} のいずれかを指定してください"] }
+      end
+
       difficulty = ::Difficulty.new(
         idea_id: idea.id,
         user_id: context[:current_user].id,
         level: args[:level]
       )
-      if difficulty.save
-        IdeaJob::UpdateDifficultyJob.perform_later(idea.id)
-        Notifications::UpdateDifficultyJob.perform_later(context[:current_user], difficulty) unless context[:current_user].id == idea.user_id
-      end
+      difficulty.save!
+      IdeaJob::UpdateDifficultyJob.perform_later(idea.id)
+      Notifications::UpdateDifficultyJob.perform_later(context[:current_user], difficulty) unless context[:current_user].id == idea.user_id
       {
         difficulty:,
         success: true
